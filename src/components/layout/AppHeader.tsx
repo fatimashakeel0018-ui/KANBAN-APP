@@ -303,7 +303,7 @@ export function AppHeader({
                 </div>
 
                 <p className="mt-3 rounded-xl bg-brand-50/80 px-3 py-2 text-[11px] leading-4 text-muted">
-                  Your board is stored in this browser. Task tables are not connected yet.
+                  Your tasks and columns sync to your Supabase account.
                 </p>
 
                 <form className="mt-4 space-y-3" onSubmit={onSave}>

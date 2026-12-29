@@ -23,7 +23,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
 export function requireSupabase(): SupabaseClient {
   if (!supabase) {
     throw new Error(
-      'Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local, then restart the dev server.',
+      'Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your local or deployment environment, then restart or redeploy.',
     )
   }
   return supabase

@@ -1,5 +1,6 @@
 import type { ActivityItem, BoardColumn, BoardData, ColumnColor, TaskCard, TaskPriority } from '../types'
 import { addDaysISO, COLUMN_THEMES, PRIORITY_ORDER } from './kanbanMeta'
+import { requireSupabase } from './supabase'
 
 const storageKey = (userId: string) => `kaban.board.${userId}`
 const MAX_ACTIVITIES = 50
@@ -195,76 +196,145 @@ function normalizeColumn(raw: unknown, fallbackColor: ColumnColor): BoardColumn 
   }
 }
 
-export function loadBoard(userId: string): BoardData {
-  try {
-    const raw = localStorage.getItem(storageKey(userId))
-    if (!raw) return createSeedBoard()
-    const parsed = JSON.parse(raw) as Record<string, unknown>
-
-    // Current v2 format
-    if (parsed && parsed.version === 2 && Array.isArray(parsed.columns)) {
-      const columns = parsed.columns
-        .map((col, idx) =>
-          normalizeColumn(col, idx === 0 ? 'violet' : idx === 1 ? 'purple' : idx === 2 ? 'emerald' : 'indigo'),
-        )
-        .filter((col): col is BoardColumn => col !== null)
-      if (columns.length === 0) return createSeedBoard()
-      const activities = Array.isArray(parsed.activities)
-        ? (parsed.activities as ActivityItem[]).filter(
-            (a) =>
-              a &&
-              typeof a.id === 'string' &&
-              typeof a.kind === 'string' &&
-              typeof a.message === 'string' &&
-              typeof a.timestamp === 'string',
-          )
-        : []
-      return { version: 2, columns, activities }
-    }
-
-    // Legacy v1 format migration ({ todo: TaskCard[], doing: TaskCard[], done: TaskCard[] })
-    if (
-      parsed &&
-      Array.isArray(parsed.todo) &&
-      Array.isArray(parsed.doing) &&
-      Array.isArray(parsed.done)
-    ) {
-      return {
-        version: 2,
-        columns: [
-          {
-            id: 'todo',
-            label: 'To Do',
-            hint: 'Queued and ready to start',
-            color: 'violet',
-            cards: parsed.todo.map(normalizeCard).filter((c): c is TaskCard => c !== null),
-          },
-          {
-            id: 'doing',
-            label: 'In Progress',
-            hint: 'Actively moving forward',
-            color: 'purple',
-            cards: parsed.doing.map(normalizeCard).filter((c): c is TaskCard => c !== null),
-          },
-          {
-            id: 'done',
-            label: 'Completed',
-            hint: 'Wrapped up and finished',
-            color: 'emerald',
-            isCompleted: true,
-            cards: parsed.done.map(normalizeCard).filter((c): c is TaskCard => c !== null),
-          },
-        ],
-        activities: [createActivity('column_created', 'Upgraded your existing board with priorities, deadlines & activity tracking', true)],
-      }
-    }
-
-    return createSeedBoard()
-  } catch {
-    return createSeedBoard()
+function normalizeBoard(value: unknown): BoardData {
+  if (!value || typeof value !== 'object') {
+    throw new Error('Supabase returned board data in an unsupported format.')
   }
+
+  const parsed = value as Record<string, unknown>
+
+  if (parsed.version === 2 && Array.isArray(parsed.columns)) {
+    const columns = parsed.columns
+      .map((col, idx) =>
+        normalizeColumn(
+          col,
+          idx === 0 ? 'violet' : idx === 1 ? 'purple' : idx === 2 ? 'emerald' : 'indigo',
+        ),
+      )
+      .filter((col): col is BoardColumn => col !== null)
+    if (columns.length === 0) {
+      throw new Error('Your saved board has no valid columns.')
+    }
+
+    const activities = Array.isArray(parsed.activities)
+      ? (parsed.activities as ActivityItem[]).filter(
+          (item) =>
+            item &&
+            typeof item.id === 'string' &&
+            typeof item.kind === 'string' &&
+            typeof item.message === 'string' &&
+            typeof item.timestamp === 'string',
+        )
+      : []
+
+    return { version: 2, columns, activities }
+  }
+
+  if (
+    Array.isArray(parsed.todo) &&
+    Array.isArray(parsed.doing) &&
+    Array.isArray(parsed.done)
+  ) {
+    return {
+      version: 2,
+      columns: [
+        {
+          id: 'todo',
+          label: 'To Do',
+          hint: 'Queued and ready to start',
+          color: 'violet',
+          cards: parsed.todo.map(normalizeCard).filter((card): card is TaskCard => card !== null),
+        },
+        {
+          id: 'doing',
+          label: 'In Progress',
+          hint: 'Actively moving forward',
+          color: 'purple',
+          cards: parsed.doing.map(normalizeCard).filter((card): card is TaskCard => card !== null),
+        },
+        {
+          id: 'done',
+          label: 'Completed',
+          hint: 'Wrapped up and finished',
+          color: 'emerald',
+          isCompleted: true,
+          cards: parsed.done.map(normalizeCard).filter((card): card is TaskCard => card !== null),
+        },
+      ],
+      activities: [
+        createActivity(
+          'column_created',
+          'Upgraded your existing board with priorities, deadlines & activity tracking',
+          true,
+        ),
+      ],
+    }
+  }
+
+  throw new Error('Your saved board data could not be recognized.')
 }
 
-export function saveBoard(userId: string, board: BoardData): void {
-  localStorage.setItem(storageKey(userId), JSON.stringify(board))
+function readLocalBoard(userId: string): BoardData | null {
+  const raw = localStorage.getItem(storageKey(userId))
+  if (!raw) return null
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new Error('Your existing browser board could not be read, so it was not overwritten.')
+  }
+
+  return normalizeBoard(parsed)
+}
+
+export async function loadBoard(userId: string): Promise<BoardData> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase
+    .from('user_boards')
+    .select('board')
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(`Unable to load your board from Supabase: ${error.message}`)
+  }
+  if (data) return normalizeBoard(data.board)
+
+  const board = readLocalBoard(userId) ?? createSeedBoard()
+  const { error: insertError } = await supabase
+    .from('user_boards')
+    .insert({ user_id: userId, board })
+
+  if (insertError?.code === '23505') {
+    const { data: existingBoard, error: reloadError } = await supabase
+      .from('user_boards')
+      .select('board')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (reloadError) {
+      throw new Error(`Unable to load your board from Supabase: ${reloadError.message}`)
+    }
+    if (existingBoard) return normalizeBoard(existingBoard.board)
+  }
+
+  if (insertError) {
+    throw new Error(`Unable to initialize your Supabase board: ${insertError.message}`)
+  }
+
+  return board
+}
+
+export async function saveBoard(userId: string, board: BoardData): Promise<void> {
+  const { error } = await requireSupabase()
+    .from('user_boards')
+    .upsert(
+      { user_id: userId, board, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' },
+    )
+
+  if (error) {
+    throw new Error(`Unable to save your board to Supabase: ${error.message}`)
+  }
 }

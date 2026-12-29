@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityPanel } from '../components/kanban/ActivityPanel'
 import { ColumnModal, DeleteColumnModal } from '../components/kanban/ColumnModal'
 import { KanbanBoard } from '../components/kanban/KanbanBoard'
 import { TaskModal, type TaskFormPayload } from '../components/kanban/TaskModal'
 import { WorkspaceOverview } from '../components/kanban/WorkspaceOverview'
+import { FormAlert } from '../components/auth/FormAlert'
 import { AppHeader } from '../components/layout/AppHeader'
 import { Sidebar, type BoardFilter } from '../components/layout/Sidebar'
 import { useAuth } from '../context/AuthContext'
@@ -50,6 +51,14 @@ function moveCardInBoard(
 export function BoardPage() {
   const { user, profile } = useAuth()
   const [board, setBoard] = useState<BoardData | null>(null)
+  const [boardUserId, setBoardUserId] = useState<string | null>(null)
+  const [boardLoading, setBoardLoading] = useState(true)
+  const [boardLoadError, setBoardLoadError] = useState<string | null>(null)
+  const [boardSaveError, setBoardSaveError] = useState<string | null>(null)
+  const [boardSaving, setBoardSaving] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [saveAttempt, setSaveAttempt] = useState(0)
+  const saveQueue = useRef<Promise<void>>(Promise.resolve())
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [activeView, setActiveView] = useState<DashboardView>('board')
   const [searchQuery, setSearchQuery] = useState('')
@@ -69,15 +78,78 @@ export function BoardPage() {
   } | null>(null)
   const [deletingColumn, setDeletingColumn] = useState<BoardColumn | null>(null)
 
-  useEffect(() => {
-    if (!user) return
-    setBoard(loadBoard(user.id))
-  }, [user])
+  const userId = user?.id
 
   useEffect(() => {
-    if (!user || !board) return
-    saveBoard(user.id, board)
-  }, [user, board])
+    if (!userId) {
+      setBoard(null)
+      setBoardUserId(null)
+      setBoardLoading(false)
+      setBoardSaving(false)
+      return
+    }
+
+    let cancelled = false
+    setBoard(null)
+    setBoardUserId(null)
+    setBoardLoading(true)
+    setBoardSaving(false)
+    setBoardLoadError(null)
+    setBoardSaveError(null)
+
+    void loadBoard(userId)
+      .then((loadedBoard) => {
+        if (cancelled) return
+        setBoard(loadedBoard)
+        setBoardUserId(userId)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setBoardLoadError(
+          error instanceof Error ? error.message : 'Unable to load your board from Supabase.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setBoardLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [userId, loadAttempt])
+
+  useEffect(() => {
+    if (!userId || !board || boardUserId !== userId) return
+
+    let cancelled = false
+    const snapshot = board
+    setBoardSaving(true)
+    setBoardSaveError(null)
+
+    const timeout = window.setTimeout(() => {
+      saveQueue.current = saveQueue.current
+        .catch(() => undefined)
+        .then(() => saveBoard(userId, snapshot))
+        .then(
+          () => {
+            if (!cancelled) setBoardSaving(false)
+          },
+          (error: unknown) => {
+            if (!cancelled) {
+              setBoardSaving(false)
+              setBoardSaveError(
+                error instanceof Error ? error.message : 'Unable to save your board to Supabase.',
+              )
+            }
+          },
+        )
+    }, 350)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timeout)
+    }
+  }, [userId, board, boardUserId, saveAttempt])
 
   const stats = useMemo(
     () =>
@@ -449,16 +521,51 @@ export function BoardPage() {
         />
 
         <main>
-          {!board ? (
+          {board ? (
+            <div className="mx-auto max-w-[1400px] px-4 pt-4 sm:px-6 lg:px-8">
+              {boardSaveError ? (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="flex-1">
+                    <FormAlert tone="error" message={boardSaveError} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSaveAttempt((attempt) => attempt + 1)}
+                    className="h-10 shrink-0 rounded-xl border border-brand-200 bg-white px-4 text-xs font-bold text-brand-700 transition hover:bg-brand-50"
+                  >
+                    Retry sync
+                  </button>
+                </div>
+              ) : (
+                <p className="text-right text-xs font-medium text-muted" role="status">
+                  {boardSaving ? 'Saving changes to Supabase…' : 'All changes saved to Supabase'}
+                </p>
+              )}
+            </div>
+          ) : null}
+          {boardLoadError && !board ? (
+            <div className="mx-auto max-w-xl px-4 py-10 sm:px-6">
+              <FormAlert tone="error" message={boardLoadError} />
+              <button
+                type="button"
+                onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+                className="btn-gradient mt-4 h-10 rounded-xl px-4 text-sm font-semibold text-white shadow-glow-sm"
+              >
+                Retry loading board
+              </button>
+            </div>
+          ) : !board ? (
             <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="h-72 animate-pulse rounded-[24px] border border-brand-100 bg-white/70"
-                  />
-                ))}
-              </div>
+              {boardLoading ? (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="h-72 animate-pulse rounded-[24px] border border-brand-100 bg-white/70"
+                    />
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : activeView === 'overview' ? (
             <WorkspaceOverview
