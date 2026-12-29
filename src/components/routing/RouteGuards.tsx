@@ -28,7 +28,7 @@ export function ProtectedRoute() {
       <FullscreenState
         spinning={false}
         title="Connect Supabase"
-        message="Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local, restart the dev server, and run supabase/migrations/001_profiles.sql in the SQL editor."
+        message="Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your deployment environment, then run supabase/migrations/001_profiles.sql and 002_user_boards.sql in the Supabase SQL Editor."
       />
     )
   }

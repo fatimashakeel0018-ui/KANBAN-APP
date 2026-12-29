@@ -63,7 +63,7 @@ export function LoginPage() {
         {!configured ? (
           <FormAlert
             tone="error"
-            message="Add your Supabase URL and anon key to .env.local before signing in."
+            message="Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local or your deployment environment before signing in."
           />
         ) : null}
         {formError ? <FormAlert tone="error" message={formError} /> : null}

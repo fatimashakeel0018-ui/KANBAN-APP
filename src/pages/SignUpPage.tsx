@@ -75,7 +75,7 @@ export function SignUpPage() {
         {!configured ? (
           <FormAlert
             tone="error"
-            message="Add your Supabase URL and anon key to .env.local before creating an account."
+            message="Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local or your deployment environment before creating an account."
           />
         ) : null}
         {formError ? <FormAlert tone="error" message={formError} /> : null}
