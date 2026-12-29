@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
 import { FullscreenState } from '../components/ui/FullscreenState'
+import { useAuth } from '../context/AuthContext'
 
 export function AuthCallbackPage() {
   const { loading, session } = useAuth()
@@ -23,7 +23,10 @@ export function AuthCallbackPage() {
   if (urlError) {
     return (
       <FullscreenState spinning={false} title="Confirmation did not finish" message={urlError.replace(/\+/g, ' ')}>
-        <Link to="/login" className="text-sm font-semibold text-accent hover:text-ink">
+        <Link
+          to="/login"
+          className="btn-gradient inline-flex h-11 items-center justify-center rounded-xl px-6 text-sm font-semibold text-white shadow-glow"
+        >
           Back to sign in
         </Link>
       </FullscreenState>
@@ -41,7 +44,10 @@ export function AuthCallbackPage() {
       }
     >
       {timedOut && !session ? (
-        <Link to="/login" className="text-sm font-semibold text-accent hover:text-ink">
+        <Link
+          to="/login"
+          className="btn-gradient inline-flex h-11 items-center justify-center rounded-xl px-6 text-sm font-semibold text-white shadow-glow"
+        >
           Back to sign in
         </Link>
       ) : null}

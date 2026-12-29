@@ -11,10 +11,10 @@ export function FormAlert({
   return (
     <div
       role={isError ? 'alert' : 'status'}
-      className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 text-sm leading-6 ${
+      className={`animate-fade-in flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-[13px] font-medium leading-5 ${
         isError
-          ? 'border-danger/40 bg-danger/10 text-danger'
-          : 'border-success/40 bg-success/10 text-success'
+          ? 'border-danger/25 bg-danger-soft text-danger'
+          : 'border-success/25 bg-success-soft text-success'
       }`}
     >
       {isError ? (

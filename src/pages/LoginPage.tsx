@@ -1,4 +1,4 @@
-import { Mail } from 'lucide-react'
+import { ArrowRight, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AuthShell } from '../components/auth/AuthShell'
@@ -42,12 +42,18 @@ export function LoginPage() {
 
   return (
     <AuthShell
+      badge="Sign in"
       title="Welcome back"
-      subtitle="Sign in to open the board saved on this device."
+      subtitle="Pick up right where you left off. Your columns and tasks are waiting."
+      showcaseTitle="Welcome back to Kanban App."
+      showcaseCopy="Sign in to access your personal Kanban board, stay focused on top priorities, and keep every project gliding toward done."
       footer={
         <>
-          New to Kaban?{' '}
-          <Link to="/signup" className="font-semibold text-accent transition hover:text-ink">
+          New to Kanban App?{' '}
+          <Link
+            to="/signup"
+            className="font-semibold text-brand-700 transition hover:text-brand-900 hover:underline underline-offset-4"
+          >
             Create an account
           </Link>
         </>
@@ -63,7 +69,7 @@ export function LoginPage() {
         {formError ? <FormAlert tone="error" message={formError} /> : null}
         <TextField
           id="email"
-          label="Email"
+          label="Email address"
           type="email"
           icon={Mail}
           value={email}
@@ -81,11 +87,19 @@ export function LoginPage() {
           error={errors.password}
         />
         <div className="flex justify-end">
-          <Link to="/forgot-password" className="text-sm font-medium text-accent transition hover:text-ink">
+          <Link
+            to="/forgot-password"
+            className="text-xs font-semibold text-brand-700 transition hover:text-brand-900 hover:underline underline-offset-4"
+          >
             Forgot password?
           </Link>
         </div>
-        <SubmitButton loading={loading}>{loading ? 'Signing in' : 'Sign in'}</SubmitButton>
+        <div className="pt-1">
+          <SubmitButton loading={loading}>
+            {loading ? 'Signing in…' : 'Sign in'}
+            {!loading ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
+          </SubmitButton>
+        </div>
       </form>
     </AuthShell>
   )

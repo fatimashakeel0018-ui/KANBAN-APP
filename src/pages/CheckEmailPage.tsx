@@ -1,4 +1,4 @@
-import { Mail } from 'lucide-react'
+import { ArrowLeft, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AuthShell } from '../components/auth/AuthShell'
@@ -42,6 +42,7 @@ export function CheckEmailPage() {
 
   return (
     <AuthShell
+      badge="Almost there"
       title="Check your inbox"
       subtitle={
         initialEmail
@@ -49,7 +50,11 @@ export function CheckEmailPage() {
           : 'Open the confirmation link to finish creating your account.'
       }
       footer={
-        <Link to="/login" className="font-semibold text-accent transition hover:text-ink">
+        <Link
+          to="/login"
+          className="inline-flex items-center gap-1.5 font-semibold text-brand-700 transition hover:text-brand-900 hover:underline underline-offset-4"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to sign in
         </Link>
       }
@@ -62,7 +67,7 @@ export function CheckEmailPage() {
         {error ? <FormAlert tone="error" message={error} /> : null}
         <TextField
           id="email"
-          label="Email"
+          label="Email address"
           type="email"
           icon={Mail}
           value={email}
@@ -70,7 +75,9 @@ export function CheckEmailPage() {
           placeholder="you@studio.com"
           autoComplete="email"
         />
-        <SubmitButton loading={loading}>{loading ? 'Sending' : 'Resend confirmation'}</SubmitButton>
+        <div className="pt-1">
+          <SubmitButton loading={loading}>{loading ? 'Sending…' : 'Resend confirmation'}</SubmitButton>
+        </div>
       </form>
     </AuthShell>
   )

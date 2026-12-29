@@ -2,29 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body,
-#root {
-  min-height: 100%;
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: #f8f6ff;
+    color: #1e1b2e;
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: rgba(139, 92, 246, 0.22);
+    color: #3b0764;
+  }
 }
 
-body {
-  margin: 0;
-  background: #0b1020;
-  color: #f8fafc;
-  font-family: Inter, system-ui, sans-serif;
-  text-rendering: optimizeLegibility;
+.bg-dots {
+  background-image: radial-gradient(rgba(109, 40, 217, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse at center, black 15%, transparent 78%);
 }
 
-::selection {
-  background: rgba(167, 139, 250, 0.35);
-  color: #f8fafc;
-}
-
-.bg-grid {
+.bg-grid-light {
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
+    linear-gradient(rgba(124, 58, 237, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 58, 237, 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 80%);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.btn-gradient {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 52%, #9333ea 100%);
+  background-size: 160% 160%;
+  background-position: 0% 50%;
+  transition: background-position 0.35s ease, transform 0.2s ease, box-shadow 0.25s ease, opacity 0.2s ease;
+}
+
+.btn-gradient:hover:not(:disabled) {
+  background-position: 100% 50%;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px -6px rgba(109, 40, 217, 0.45);
+}
+
+.btn-gradient:active:not(:disabled) {
+  transform: translateY(0px);
+}
+
+/* Subtle custom scrollbars for Kanban columns */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.22);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(109, 40, 217, 0.4);
 }

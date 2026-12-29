@@ -1,4 +1,4 @@
-import { Mail, UserRound } from 'lucide-react'
+import { ArrowRight, Mail, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AuthShell } from '../components/auth/AuthShell'
@@ -54,12 +54,18 @@ export function SignUpPage() {
 
   return (
     <AuthShell
+      badge="Get started"
       title="Create your account"
-      subtitle="A name, an email, and a password. Confirmation is sent when your project requires it."
+      subtitle="Set up your workspace in seconds and start organizing your work visually."
+      showcaseTitle="Plan smarter. Move work forward."
+      showcaseCopy="Create your free Kanban App account to organize ideas, prioritize active tasks, and enjoy a calm, focused productivity experience."
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-accent transition hover:text-ink">
+          <Link
+            to="/login"
+            className="font-semibold text-brand-700 transition hover:text-brand-900 hover:underline underline-offset-4"
+          >
             Sign in
           </Link>
         </>
@@ -85,7 +91,7 @@ export function SignUpPage() {
         />
         <TextField
           id="email"
-          label="Email"
+          label="Email address"
           type="email"
           icon={Mail}
           value={email}
@@ -113,7 +119,12 @@ export function SignUpPage() {
           placeholder="Repeat your password"
           error={errors.confirmPassword}
         />
-        <SubmitButton loading={loading}>{loading ? 'Creating account' : 'Create account'}</SubmitButton>
+        <div className="pt-1">
+          <SubmitButton loading={loading}>
+            {loading ? 'Creating account…' : 'Create account'}
+            {!loading ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
+          </SubmitButton>
+        </div>
       </form>
     </AuthShell>
   )

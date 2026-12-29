@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AuthShell } from '../components/auth/AuthShell'
@@ -5,9 +6,9 @@ import { FormAlert } from '../components/auth/FormAlert'
 import { PasswordChecklist } from '../components/auth/PasswordChecklist'
 import { PasswordField } from '../components/auth/PasswordField'
 import { SubmitButton } from '../components/auth/SubmitButton'
+import { FullscreenState } from '../components/ui/FullscreenState'
 import { useAuth } from '../context/AuthContext'
 import { isStrongPassword } from '../lib/validation'
-import { FullscreenState } from '../components/ui/FullscreenState'
 
 export function ResetPasswordPage() {
   const { loading, session, updatePassword } = useAuth()
@@ -45,17 +46,22 @@ export function ResetPasswordPage() {
   if (!session) {
     return (
       <AuthShell
+        badge="Link expired"
         title="Link expired"
         subtitle="Request a fresh reset email. Links are single-use and time out for safety."
         footer={
-          <Link to="/login" className="font-semibold text-accent transition hover:text-ink">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 font-semibold text-brand-700 transition hover:text-brand-900 hover:underline underline-offset-4"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to sign in
           </Link>
         }
       >
         <Link
           to="/forgot-password"
-          className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-accent-violet to-accent-indigo text-sm font-semibold text-white shadow-glow transition hover:brightness-110"
+          className="btn-gradient inline-flex h-12 w-full items-center justify-center rounded-xl text-sm font-semibold text-white shadow-glow"
         >
           Request a new link
         </Link>
@@ -65,6 +71,7 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell
+      badge="New password"
       title="Choose a new password"
       subtitle="Use a password you have not used for this account before."
     >
@@ -89,7 +96,9 @@ export function ResetPasswordPage() {
           placeholder="Repeat the new password"
           error={errors.confirmPassword}
         />
-        <SubmitButton loading={saving}>{saving ? 'Updating' : 'Update password'}</SubmitButton>
+        <div className="pt-1">
+          <SubmitButton loading={saving}>{saving ? 'Updating…' : 'Update password'}</SubmitButton>
+        </div>
       </form>
     </AuthShell>
   )
